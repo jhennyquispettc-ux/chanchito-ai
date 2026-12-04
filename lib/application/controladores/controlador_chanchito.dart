@@ -1,0 +1,221 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:chanchito_ai/data/servicios/servicio_categoria.dart';
+import 'package:chanchito_ai/data/servicios/servicio_estadisticas.dart';
+import 'package:chanchito_ai/data/servicios/servicio_movimiento.dart';
+import 'package:chanchito_ai/data/servicios/servicio_ia.dart';
+import 'package:chanchito_ai/data/servicios/servicio_participante.dart';
+import 'package:chanchito_ai/data/servicios/servicio_presupuesto.dart';
+import 'package:chanchito_ai/data/servicios/servicio_sesion.dart';
+import 'package:chanchito_ai/data/servicios/servicio_voz.dart';
+import 'package:chanchito_ai/models/modelo_categoria.dart';
+import 'package:chanchito_ai/models/modelo_interpretacion.dart';
+import 'package:chanchito_ai/models/modelo_movimiento.dart';
+import 'package:chanchito_ai/models/modelo_participante.dart';
+import 'package:chanchito_ai/presentation/widgets/formato.dart';
+import 'package:chanchito_ai/presentation/widgets/mensajes.dart';
+
+enum Paso { cuanto, enQue, confirmar }
+
+class ControladorChanchito extends GetxController {
+  final ServicioSesion _servicioSesion = Get.find<ServicioSesion>();
+  final ServicioParticipante _servicioParticipante =
+      Get.find<ServicioParticipante>();
+  final ServicioCategoria _servicioCategoria = Get.find<ServicioCategoria>();
+  final ServicioEstadisticas _servicioEstadisticas =
+      Get.find<ServicioEstadisticas>();
+  final ServicioPresupuesto _servicioPresupuesto =
+      Get.find<ServicioPresupuesto>();
+  final ServicioIa _servicioIa = Get.find<ServicioIa>();
+  final ServicioVoz _servicioVoz = Get.find<ServicioVoz>();
+  final ServicioMovimiento _servicioMovimiento = Get.find<ServicioMovimiento>();
+  bool _hayVoz = false;
+  Future<void> _habla = Future.value();
+
+  final RxList<ModeloCategoria> categorias = <ModeloCategoria>[].obs;
+  final Rx<Paso> paso = Paso.cuanto.obs;
+  final RxString pregunta = ''.obs;
+  late final ModeloParticipante yo;
+  final RxnDouble monto = RxnDouble();
+  final Rxn<ModeloCategoria> categoria = Rxn<ModeloCategoria>();
+  final Rxn<ModeloInterpretacion> oido = Rxn<ModeloInterpretacion>();
+  final RxnString aviso = RxnString();
+  final RxBool escuchando = false.obs;
+  final RxString parcial = ''.obs;
+
+  final TextEditingController entrada = TextEditingController();
+  final TextEditingController descripcion = TextEditingController();
+
+  @override
+  void onInit() {
+    super.onInit();
+    cargarDatos();
+  }
+
+  @override
+  void onClose() {
+    _servicioVoz.detener();
+    entrada.dispose();
+    descripcion.dispose();
+    super.onClose();
+  }
+
+  Future<void> cargarDatos() async {
+    final int? idYo = await _servicioSesion.leerYo();
+    final List<ModeloParticipante> participantes = await _servicioParticipante
+        .obtenerParticipantes();
+    yo = participantes.firstWhere((p) => p.idParticipante == idYo);
+    categorias.assignAll(
+      await _servicioCategoria.obtenerCategoriasPorTipo(false),
+    );
+    avanzar();
+    _hayVoz = await _servicioVoz.inicializar(cambiarEstado);
+    if (Get.arguments == true) escuchar();
+  }
+
+  void avanzar() {
+    if (monto.value == null) {
+      paso.value = Paso.cuanto;
+      preguntar('${yo.nombre}, ¿cuánto gastaste?');
+    } else if (categoria.value == null) {
+      paso.value = Paso.enQue;
+      preguntar('¿En qué fue?');
+    } else {
+      confirmar();
+    }
+  }
+
+  void preguntar(String texto) {
+    pregunta.value = texto;
+    _habla = _servicioVoz.hablar(texto);
+  }
+
+  void elegirMonto(double elegido) {
+    monto.value = elegido;
+    avanzar();
+  }
+
+  void elegirCategoria(ModeloCategoria elegida) {
+    categoria.value = elegida;
+    descripcion.text = elegida.nombreCategoria;
+    avanzar();
+  }
+
+  void enviarTexto() {
+    if (entrada.text.trim().isEmpty) return;
+    procesarFrase(entrada.text.trim(), null);
+    entrada.clear();
+  }
+
+  Future<ModeloInterpretacion> interpretarFrase(
+    String frase,
+    double? confianza,
+  ) async {
+    final Map<String, dynamic> datos = await _servicioIa.interpretarFrase(
+      frase,
+    );
+    return ModeloInterpretacion(
+      frase: frase,
+      confianza: confianza,
+      monto: (datos['monto'] as num?)?.toDouble(),
+      categoria: categorias.firstWhereOrNull(
+        (c) => c.idCategoria == datos['idCategoria'],
+      ),
+      resaltados: Map<String, String>.from(datos['resaltados']),
+      origen: datos['origen'] ?? 'Reglas',
+    );
+  }
+
+  Future<void> procesarFrase(String frase, double? confianza) async {
+    try {
+      final ModeloInterpretacion resultado = await interpretarFrase(
+        frase,
+        confianza,
+      );
+      oido.value = resultado;
+      monto.value = resultado.monto ?? monto.value;
+      if (resultado.categoria != null) {
+        categoria.value = resultado.categoria;
+        descripcion.text = resultado.resaltados.entries
+            .firstWhere((e) => e.value == 'categoria')
+            .key
+            .capitalizeFirst!;
+      }
+      avanzar();
+    } catch (e) {
+      mostrarError(e);
+    }
+  }
+
+  Future<void> confirmar() async {
+    paso.value = Paso.confirmar;
+    preguntar(
+      '¿Anoto ${monto.value!.toStringAsFixed(0)} bolivianos en '
+      '${categoria.value!.nombreCategoria}?',
+    );
+    aviso.value = await calcularAviso();
+    if (aviso.value != null) _habla = _servicioVoz.hablar(aviso.value!);
+  }
+
+  Future<String?> calcularAviso() async {
+    final DateTime hoy = DateTime.now();
+    final Map<String, double> mes = await _servicioEstadisticas.obtenerResumen(
+      desde: DateTime(hoy.year, hoy.month),
+    );
+    final double limite =
+        await _servicioPresupuesto.obtenerPresupuestoVigente(hoy) ??
+        mes['ingresos']!;
+    final double total = mes['gastos']! + monto.value!;
+    if (limite <= 0 || total <= limite) return null;
+    return '¡Ojo! Con este gasto se pasan del presupuesto del mes por '
+        '${formatearMonto(total - limite)}.';
+  }
+
+  Future<void> escuchar() async {
+    if (!_hayVoz) return mostrarMensaje('No hay reconocimiento de voz.');
+    if (escuchando.value) return _servicioVoz.detener();
+    await _habla;
+    parcial.value = '';
+    escuchando.value = true;
+    await _servicioVoz.escuchar(oir);
+  }
+
+  Future<void> oir(String frase, double? confianza, bool esFinal) async {
+    parcial.value = frase;
+    if (!esFinal || frase.isEmpty) return;
+    await procesarFrase(frase, confianza);
+    if (paso.value != Paso.confirmar) escuchar();
+  }
+
+  void cambiarEstado(String estado) {
+    escuchando.value = estado == 'listening';
+  }
+
+  void corregir() {
+    monto.value = null;
+    categoria.value = null;
+    oido.value = null;
+    aviso.value = null;
+    avanzar();
+  }
+
+  Future<void> guardar() async {
+    try {
+      await _servicioMovimiento.insertarMovimiento(
+        ModeloMovimiento(
+          idParticipante: yo.idParticipante!,
+          idCategoria: categoria.value!.idCategoria!,
+          esIngreso: false,
+          monto: monto.value!,
+          descripcion: descripcion.text,
+          fecha: DateTime.now(),
+        ),
+      );
+      await _servicioVoz.hablar('¡Anotado, ${yo.nombre}!');
+      Get.back(result: true);
+      mostrarMensaje('¡Anotado, ${yo.nombre}!');
+    } catch (e) {
+      mostrarError(e);
+    }
+  }
+}

@@ -1,0 +1,16 @@
+import 'package:chanchito_ai/data/servicios/api.dart';
+import 'package:chanchito_ai/models/modelo_resultado_asesor.dart';
+
+class ServicioIa {
+  Future<ModeloResultadoAsesor> consultarAsesor(
+    Map<String, dynamic> datos,
+  ) async {
+    return ModeloResultadoAsesor.fromJson(
+      await Api.enviar('/ia/asesor', datos),
+    );
+  }
+
+  Future<Map<String, dynamic>> interpretarFrase(String frase) async {
+    return await Api.enviar('/ia/interpretar', {'frase': frase});
+  }
+}
