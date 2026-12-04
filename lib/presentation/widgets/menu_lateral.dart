@@ -57,6 +57,11 @@ class MenuLateral extends GetView<ControladorMenu> {
             onTap: () => abrirPantalla(Rutas.asesor),
           ),
           ListTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined),
+            title: const Text('Presupuesto y gastos fijos'),
+            onTap: () => abrirPantalla(Rutas.presupuesto),
+          ),
+          ListTile(
             leading: const Icon(Icons.favorite_outline),
             title: const Text('Mi pareja'),
             onTap: () => abrirPantalla(Rutas.miPareja),

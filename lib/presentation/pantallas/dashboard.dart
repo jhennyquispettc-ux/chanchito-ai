@@ -7,6 +7,7 @@ import 'package:chanchito_ai/presentation/widgets/graficas/grafica_categorias.da
 import 'package:chanchito_ai/presentation/widgets/graficas/grafica_linea_tiempo.dart';
 import 'package:chanchito_ai/presentation/widgets/menu_lateral.dart';
 import 'package:chanchito_ai/presentation/widgets/pareja_caminando.dart';
+import 'package:chanchito_ai/presentation/widgets/termometro.dart';
 
 class Dashboard extends GetView<ControladorDashboard> {
   const Dashboard({super.key});
@@ -50,6 +51,12 @@ class Dashboard extends GetView<ControladorDashboard> {
                             ahorro: controller.ahorroGlobal.value,
                             participantes: controller.participantes.toList(),
                           ),
+                    const SizedBox(height: 12),
+                    if (controller.comoVamos.value != null)
+                      Termometro(
+                        estado: controller.comoVamos.value!,
+                        alTocar: controller.escucharComoVamos,
+                      ),
                     const SizedBox(height: 16),
                     crearFiltroPeriodo(),
                     const SizedBox(height: 12),

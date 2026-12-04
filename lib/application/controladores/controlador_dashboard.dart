@@ -1,11 +1,14 @@
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:chanchito_ai/data/servicios/servicio_estadisticas.dart';
+import 'package:chanchito_ai/data/servicios/servicio_ia.dart';
 import 'package:chanchito_ai/data/servicios/servicio_movimiento.dart';
 import 'package:chanchito_ai/data/servicios/servicio_objetivo.dart';
 import 'package:chanchito_ai/data/servicios/servicio_participante.dart';
+import 'package:chanchito_ai/data/servicios/servicio_voz.dart';
 import 'package:chanchito_ai/models/modelo_objetivo.dart';
 import 'package:chanchito_ai/models/modelo_participante.dart';
+import 'package:chanchito_ai/models/modelo_resultado_asesor.dart';
 import 'package:chanchito_ai/presentation/rutas/rutas.dart';
 
 class ControladorDashboard extends GetxController {
@@ -23,12 +26,15 @@ class ControladorDashboard extends GetxController {
   final ServicioMovimiento _servicioMovimiento = Get.find<ServicioMovimiento>();
   final ServicioEstadisticas _servicioEstadisticas =
       Get.find<ServicioEstadisticas>();
+  final ServicioIa _servicioIa = Get.find<ServicioIa>();
+  final ServicioVoz _voz = Get.find<ServicioVoz>();
 
   final RxInt periodo = 0.obs;
   final RxBool cargando = true.obs;
   final RxList<ModeloParticipante> participantes = <ModeloParticipante>[].obs;
   final Rxn<ModeloObjetivo> objetivo = Rxn<ModeloObjetivo>();
   final RxDouble ahorroGlobal = 0.0.obs;
+  final Rxn<ModeloResultadoAsesor> comoVamos = Rxn<ModeloResultadoAsesor>();
   final RxDouble ingresos = 0.0.obs;
   final RxDouble gastos = 0.0.obs;
   final RxList<String> claves = <String>[].obs;
@@ -86,6 +92,7 @@ class ControladorDashboard extends GetxController {
     participantes.assignAll(await _servicioParticipante.obtenerParticipantes());
     objetivo.value = await _servicioObjetivo.obtenerObjetivoActivo();
     ahorroGlobal.value = await _servicioMovimiento.calcularAhorro();
+    comoVamos.value = await _servicioIa.consultarComoVamos(DateTime.now());
 
     final Map<String, double> resumen = await _servicioEstadisticas
         .obtenerResumen(desde: desde);
@@ -129,6 +136,10 @@ class ControladorDashboard extends GetxController {
   void seleccionarPeriodo(int nuevo) {
     periodo.value = nuevo;
     cargarDatos();
+  }
+
+  void escucharComoVamos() {
+    _voz.hablar(comoVamos.value!.explicacion);
   }
 
   Future<void> abrirAsesor() async {

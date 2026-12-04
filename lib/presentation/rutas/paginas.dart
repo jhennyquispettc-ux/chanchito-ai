@@ -8,6 +8,7 @@ import 'package:chanchito_ai/application/bindings/formulario_movimiento_binding.
 import 'package:chanchito_ai/application/bindings/chanchito_binding.dart';
 import 'package:chanchito_ai/application/bindings/categorias_binding.dart';
 import 'package:chanchito_ai/application/bindings/asesor_binding.dart';
+import 'package:chanchito_ai/application/bindings/presupuesto_binding.dart';
 import 'package:chanchito_ai/presentation/pantallas/asesor.dart';
 import 'package:chanchito_ai/presentation/pantallas/ayuda.dart';
 import 'package:chanchito_ai/presentation/pantallas/categorias.dart';
@@ -17,6 +18,7 @@ import 'package:chanchito_ai/presentation/pantallas/formulario_objetivo.dart';
 import 'package:chanchito_ai/presentation/pantallas/login.dart';
 import 'package:chanchito_ai/presentation/pantallas/menu.dart';
 import 'package:chanchito_ai/presentation/pantallas/mi_pareja.dart';
+import 'package:chanchito_ai/presentation/pantallas/presupuesto.dart';
 import 'package:chanchito_ai/presentation/pantallas/reportes.dart';
 import 'package:chanchito_ai/presentation/rutas/rutas.dart';
 
@@ -61,6 +63,11 @@ final List<GetPage> paginas = [
     name: Rutas.chanchito,
     page: () => const Chanchito(),
     binding: ChanchitoBinding(),
+  ),
+  GetPage(
+    name: Rutas.presupuesto,
+    page: () => const Presupuesto(),
+    binding: PresupuestoBinding(),
   ),
   GetPage(name: Rutas.ayuda, page: () => const Ayuda()),
 ];

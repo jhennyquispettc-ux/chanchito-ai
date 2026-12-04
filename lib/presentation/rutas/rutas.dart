@@ -9,4 +9,5 @@ abstract class Rutas {
   static const String asesor = '/asesor';
   static const String ayuda = '/ayuda';
   static const String chanchito = '/chanchito';
+  static const String presupuesto = '/presupuesto';
 }

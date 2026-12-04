@@ -1,4 +1,5 @@
 import 'package:chanchito_ai/data/servicios/api.dart';
+import 'package:chanchito_ai/data/servicios/servicio_presupuesto.dart';
 import 'package:chanchito_ai/models/modelo_resultado_asesor.dart';
 
 class ServicioIa {
@@ -7,6 +8,12 @@ class ServicioIa {
   ) async {
     return ModeloResultadoAsesor.fromJson(
       await Api.enviar('/ia/asesor', datos),
+    );
+  }
+
+  Future<ModeloResultadoAsesor> consultarComoVamos(DateTime fecha) async {
+    return ModeloResultadoAsesor.fromJson(
+      await Api.obtener('/ia/como-vamos', crearRangoMes(fecha)),
     );
   }
 
