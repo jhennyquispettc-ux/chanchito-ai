@@ -3,6 +3,7 @@ import 'package:chanchito_ai/data/servicios/servicio_categoria.dart';
 import 'package:chanchito_ai/data/servicios/servicio_estadisticas.dart';
 import 'package:chanchito_ai/data/servicios/servicio_ia.dart';
 import 'package:chanchito_ai/data/servicios/servicio_movimiento.dart';
+import 'package:chanchito_ai/data/servicios/servicio_notificaciones.dart';
 import 'package:chanchito_ai/data/servicios/servicio_objetivo.dart';
 import 'package:chanchito_ai/data/servicios/servicio_pareja.dart';
 import 'package:chanchito_ai/data/servicios/servicio_participante.dart';
@@ -14,6 +15,7 @@ class DependenciasBinding extends Bindings {
   @override
   void dependencies() {
     Get.put(ServicioSesion(), permanent: true);
+    Get.put(ServicioNotificaciones(), permanent: true);
     Get.lazyPut(() => ServicioParticipante(), fenix: true);
     Get.lazyPut(() => ServicioPareja(), fenix: true);
     Get.lazyPut(() => ServicioCategoria(), fenix: true);

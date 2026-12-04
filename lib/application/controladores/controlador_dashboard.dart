@@ -3,8 +3,10 @@ import 'package:intl/intl.dart';
 import 'package:chanchito_ai/data/servicios/servicio_estadisticas.dart';
 import 'package:chanchito_ai/data/servicios/servicio_ia.dart';
 import 'package:chanchito_ai/data/servicios/servicio_movimiento.dart';
+import 'package:chanchito_ai/data/servicios/servicio_notificaciones.dart';
 import 'package:chanchito_ai/data/servicios/servicio_objetivo.dart';
 import 'package:chanchito_ai/data/servicios/servicio_participante.dart';
+import 'package:chanchito_ai/data/servicios/servicio_presupuesto.dart';
 import 'package:chanchito_ai/data/servicios/servicio_voz.dart';
 import 'package:chanchito_ai/models/modelo_objetivo.dart';
 import 'package:chanchito_ai/models/modelo_participante.dart';
@@ -28,6 +30,10 @@ class ControladorDashboard extends GetxController {
       Get.find<ServicioEstadisticas>();
   final ServicioIa _servicioIa = Get.find<ServicioIa>();
   final ServicioVoz _voz = Get.find<ServicioVoz>();
+  final ServicioPresupuesto _servicioPresupuesto =
+      Get.find<ServicioPresupuesto>();
+  final ServicioNotificaciones _notificaciones =
+      Get.find<ServicioNotificaciones>();
 
   final RxInt periodo = 0.obs;
   final RxBool cargando = true.obs;
@@ -93,6 +99,7 @@ class ControladorDashboard extends GetxController {
     objetivo.value = await _servicioObjetivo.obtenerObjetivoActivo();
     ahorroGlobal.value = await _servicioMovimiento.calcularAhorro();
     comoVamos.value = await _servicioIa.consultarComoVamos(DateTime.now());
+    avisarPendientes();
 
     final Map<String, double> resumen = await _servicioEstadisticas
         .obtenerResumen(desde: desde);
@@ -136,6 +143,19 @@ class ControladorDashboard extends GetxController {
   void seleccionarPeriodo(int nuevo) {
     periodo.value = nuevo;
     cargarDatos();
+  }
+
+  Future<void> avisarPendientes() async {
+    final DateTime hoy = DateTime.now();
+    await _notificaciones.revisarGastosFijos(
+      await _servicioPresupuesto.obtenerGastosFijos(hoy),
+    );
+    if (comoVamos.value?.etiqueta == '¡Ojo!') {
+      await _notificaciones.avisar(
+        'ojo-${hoy.month}-${hoy.day}',
+        comoVamos.value!.explicacion,
+      );
+    }
   }
 
   void escucharComoVamos() {
