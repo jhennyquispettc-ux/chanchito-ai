@@ -62,6 +62,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -77,6 +78,15 @@ flutter:
   assets:
     - assets/personajes/
     - assets/marca/
+
+flutter_launcher_icons:
+  image_path: assets/icono/chanchitos.png
+  android: true
+  ios: false
+  web:
+    generate: true
+  adaptive_icon_background: "#00D6F0"
+  adaptive_icon_foreground: assets/icono/chanchitos_frente.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:
