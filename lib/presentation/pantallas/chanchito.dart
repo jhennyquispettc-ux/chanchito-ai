@@ -20,34 +20,100 @@ class Chanchito extends GetView<ControladorChanchito> {
     return Scaffold(
       appBar: AppBar(title: const Text('Anotar con el chanchito')),
       body: Obx(
-        () => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            crearPregunta(context),
-            const SizedBox(height: 16),
-            if (controller.escuchando.value)
-              Text(
-                controller.parcial.value.isEmpty
-                    ? 'Te escucho...'
-                    : controller.parcial.value,
-                style: const TextStyle(fontStyle: FontStyle.italic),
+        () => controller.yo.value == null
+            ? crearCarga()
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  crearPregunta(context),
+                  const SizedBox(height: 16),
+                  if (controller.procesando.value)
+                    crearEnvio()
+                  else if (controller.escuchando.value)
+                    crearEscucha(context)
+                  else if (controller.preparando.value)
+                    crearPreparando()
+                  else if (controller.oido.value != null)
+                    crearFraseOida(),
+                  const SizedBox(height: 16),
+                  switch (controller.paso.value) {
+                    Paso.cuanto => crearCuanto(),
+                    Paso.enQue => crearEnQue(),
+                    Paso.confirmar => crearConfirmacion(context),
+                  },
+                ],
               ),
-            if (controller.oido.value != null) crearFraseOida(),
-            const SizedBox(height: 16),
-            switch (controller.paso.value) {
-              Paso.cuanto => crearCuanto(),
-              Paso.enQue => crearEnQue(),
-              Paso.confirmar => crearConfirmacion(context),
-            },
-          ],
-        ),
       ),
       bottomNavigationBar: crearBarraEntrada(context),
     );
   }
 
+  Widget crearCarga() {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text('Preparando al chanchito...'),
+        ],
+      ),
+    );
+  }
+
+  Widget crearEspera({double tamano = 24, Color? color}) {
+    return SizedBox(
+      width: tamano,
+      height: tamano,
+      child: CircularProgressIndicator(strokeWidth: 3, color: color),
+    );
+  }
+
+  Widget crearEnvio() {
+    return Card(
+      child: ListTile(
+        title: Text(
+          controller.enviado.value,
+          style: const TextStyle(fontSize: 18, color: Colors.black87),
+        ),
+        subtitle: const Text('El chanchito está entendiendo...'),
+        trailing: crearEspera(),
+      ),
+    );
+  }
+
+  Widget crearEscucha(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          Icons.mic,
+          color: Theme.of(context).colorScheme.secondary,
+          size: 32,
+        ),
+        title: Text(
+          controller.parcial.value.isEmpty
+              ? 'Te escucho...'
+              : controller.parcial.value,
+          style: const TextStyle(fontSize: 18, fontStyle: FontStyle.italic),
+        ),
+        subtitle: const Text('Toca el micrófono cuando termines'),
+      ),
+    );
+  }
+
+  Widget crearPreparando() {
+    return Card(
+      child: ListTile(
+        leading: crearEspera(),
+        title: const Text('Preparando el micrófono...'),
+        subtitle: const Text('Espera que el chanchito termine de hablar'),
+      ),
+    );
+  }
+
   Widget crearPregunta(BuildContext context) {
-    final String cara = controller.escuchando.value
+    final String cara =
+        controller.escuchando.value || controller.procesando.value
         ? 'espera'
         : controller.aviso.value != null
         ? 'cuidado'
@@ -107,7 +173,9 @@ class Chanchito extends GetView<ControladorChanchito> {
           .map(
             (m) => ActionChip(
               label: Text(formatearMonto(m)),
-              onPressed: () => controller.elegirMonto(m),
+              onPressed: controller.procesando.value
+                  ? null
+                  : () => controller.elegirMonto(m),
             ),
           )
           .toList(),
@@ -122,7 +190,9 @@ class Chanchito extends GetView<ControladorChanchito> {
             (c) => ActionChip(
               avatar: Icon(obtenerIconoCategoria(c.icono)),
               label: Text(c.nombreCategoria),
-              onPressed: () => controller.elegirCategoria(c),
+              onPressed: controller.procesando.value
+                  ? null
+                  : () => controller.elegirCategoria(c),
             ),
           )
           .toList(),
@@ -149,6 +219,7 @@ class Chanchito extends GetView<ControladorChanchito> {
             ),
             TextField(
               controller: controller.descripcion,
+              enabled: !controller.guardando.value,
               decoration: const InputDecoration(labelText: 'Descripción'),
             ),
             if (controller.aviso.value != null)
@@ -164,13 +235,28 @@ class Chanchito extends GetView<ControladorChanchito> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: controller.corregir,
+                  onPressed: controller.guardando.value
+                      ? null
+                      : controller.corregir,
                   child: const Text('Corregir'),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: controller.guardar,
-                  child: const Text('Guardar'),
+                FilledButton.icon(
+                  onPressed: controller.guardando.value
+                      ? null
+                      : controller.guardar,
+                  icon: controller.guardado.value
+                      ? const Icon(Icons.check_circle)
+                      : controller.guardando.value
+                      ? crearEspera(tamano: 18)
+                      : const Icon(Icons.save_outlined),
+                  label: Text(
+                    controller.guardado.value
+                        ? '¡Anotado!'
+                        : controller.guardando.value
+                        ? 'Guardando...'
+                        : 'Guardar',
+                  ),
                 ),
               ],
             ),
@@ -189,37 +275,55 @@ class Chanchito extends GetView<ControladorChanchito> {
           8,
           8 + MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: controller.entrada,
-                onSubmitted: (_) => controller.enviarTexto(),
-                decoration: InputDecoration(
-                  hintText: 'Ej: gasté 25 en pollito',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.send),
-                    onPressed: controller.enviarTexto,
+        child: Obx(() {
+          final bool ocupado =
+              controller.yo.value == null ||
+              controller.procesando.value ||
+              controller.guardando.value;
+          return Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller.entrada,
+                  onSubmitted: (_) => controller.enviarTexto(),
+                  decoration: InputDecoration(
+                    hintText: controller.procesando.value
+                        ? 'Enviando...'
+                        : 'Ej: gasté 25 en pollito',
+                    border: const OutlineInputBorder(),
+                    suffixIcon: controller.procesando.value
+                        ? Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: crearEspera(tamano: 20),
+                          )
+                        : IconButton(
+                            icon: const Icon(Icons.send),
+                            onPressed: ocupado ? null : controller.enviarTexto,
+                          ),
                   ),
                 ),
               ),
-            ),
-            Obx(
-              () => AvatarGlow(
+              AvatarGlow(
                 animate: controller.escuchando.value,
                 glowColor: Theme.of(context).colorScheme.secondary,
                 child: IconButton.filled(
                   iconSize: 32,
-                  onPressed: controller.escuchar,
-                  icon: Icon(
-                    controller.escuchando.value ? Icons.mic : Icons.mic_none,
-                  ),
+                  onPressed: ocupado || controller.preparando.value
+                      ? null
+                      : controller.escuchar,
+                  icon:
+                      controller.procesando.value || controller.preparando.value
+                      ? crearEspera(tamano: 32)
+                      : Icon(
+                          controller.escuchando.value
+                              ? Icons.mic
+                              : Icons.mic_none,
+                        ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        }),
       ),
     );
   }

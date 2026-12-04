@@ -43,6 +43,11 @@ class ControladorChanchito extends GetxController {
   final RxnString aviso = RxnString();
   final RxBool escuchando = false.obs;
   final RxString parcial = ''.obs;
+  final RxBool preparando = false.obs;
+  final RxBool procesando = false.obs;
+  final RxString enviado = ''.obs;
+  final RxBool guardando = false.obs;
+  final RxBool guardado = false.obs;
 
   final TextEditingController entrada = TextEditingController();
   final TextEditingController descripcion = TextEditingController();
@@ -121,10 +126,11 @@ class ControladorChanchito extends GetxController {
     avanzar();
   }
 
-  void enviarTexto() {
-    if (entrada.text.trim().isEmpty) return;
-    procesarFrase(entrada.text.trim(), null);
+  Future<void> enviarTexto() async {
+    final String frase = entrada.text.trim();
+    if (frase.isEmpty || procesando.value || guardando.value) return;
     entrada.clear();
+    if (!await procesarFrase(frase, null)) entrada.text = frase;
   }
 
   Future<ModeloInterpretacion> interpretarFrase(
@@ -148,7 +154,10 @@ class ControladorChanchito extends GetxController {
     );
   }
 
-  Future<void> procesarFrase(String frase, double? confianza) async {
+  Future<bool> procesarFrase(String frase, double? confianza) async {
+    if (procesando.value) return false;
+    procesando.value = true;
+    enviado.value = frase;
     try {
       final bool faltabaMonto = monto.value == null;
       final ModeloInterpretacion resultado = await interpretarFrase(
@@ -166,8 +175,12 @@ class ControladorChanchito extends GetxController {
           : resultado.categoria != null;
       intentos = completado ? 0 : intentos + 1;
       avanzar();
+      return true;
     } catch (e) {
       mostrarError(e);
+      return false;
+    } finally {
+      procesando.value = false;
     }
   }
 
@@ -206,9 +219,12 @@ class ControladorChanchito extends GetxController {
   Future<void> escuchar() async {
     if (!_hayVoz) return mostrarMensaje('No hay reconocimiento de voz.');
     if (escuchando.value) return _servicioVoz.detener();
+    if (preparando.value || procesando.value || guardando.value) return;
+    preparando.value = true;
     await _habla;
     parcial.value = '';
     escuchando.value = true;
+    preparando.value = false;
     await _servicioVoz.escuchar(oir);
   }
 
@@ -233,6 +249,8 @@ class ControladorChanchito extends GetxController {
   }
 
   Future<void> guardar() async {
+    if (guardando.value) return;
+    guardando.value = true;
     try {
       await _servicioMovimiento.insertarMovimiento(
         ModeloMovimiento(
@@ -244,11 +262,13 @@ class ControladorChanchito extends GetxController {
           fecha: DateTime.now(),
         ),
       );
+      guardado.value = true;
       await _servicioVoz.hablar('¡Anotado, ${yo.value!.nombre}!');
       Get.back(result: true);
       mostrarMensaje('¡Anotado, ${yo.value!.nombre}!');
     } catch (e) {
       mostrarError(e);
+      guardando.value = false;
     }
   }
 }
