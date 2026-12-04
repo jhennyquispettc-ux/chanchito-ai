@@ -1,9 +1,9 @@
 import 'package:avatar_glow/avatar_glow.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:highlight_text/highlight_text.dart';
 import 'package:chanchito_ai/application/controladores/controlador_chanchito.dart';
+import 'package:chanchito_ai/presentation/widgets/chanchito_personaje.dart';
 import 'package:chanchito_ai/presentation/widgets/formato.dart';
 import 'package:chanchito_ai/presentation/widgets/selector_icono.dart';
 
@@ -54,7 +54,8 @@ class Chanchito extends GetView<ControladorChanchito> {
         : 'sonrie';
     return Row(
       children: [
-        SvgPicture.asset('assets/personajes/rosa_$cara.svg', height: 90),
+        if (controller.yo.value != null)
+          ChanchitoPersonaje(participante: controller.yo.value!, cara: cara),
         const SizedBox(width: 12),
         Expanded(
           child: Card(
@@ -143,7 +144,7 @@ class Chanchito extends GetView<ControladorChanchito> {
               ),
               subtitle: Text(
                 '${categoria.nombreCategoria} · Registrado por '
-                '${controller.yo.nombre}',
+                '${controller.yo.value!.nombre}',
               ),
             ),
             TextField(

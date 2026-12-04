@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:chanchito_ai/data/servicios/servicio_estadisticas.dart';
 import 'package:chanchito_ai/data/servicios/servicio_ia.dart';
+import 'package:chanchito_ai/data/servicios/servicio_participante.dart';
+import 'package:chanchito_ai/data/servicios/servicio_presupuesto.dart';
 import 'package:chanchito_ai/data/servicios/servicio_voz.dart';
+import 'package:chanchito_ai/models/modelo_participante.dart';
 import 'package:chanchito_ai/models/modelo_resultado_asesor.dart';
 import 'package:chanchito_ai/presentation/rutas/rutas.dart';
 import 'package:chanchito_ai/presentation/widgets/mensajes.dart';
@@ -12,6 +15,10 @@ class ControladorAsesor extends GetxController {
       Get.find<ServicioEstadisticas>();
   final ServicioIa _servicioIa = Get.find<ServicioIa>();
   final ServicioVoz _servicioVoz = Get.find<ServicioVoz>();
+  final ServicioParticipante _servicioParticipante =
+      Get.find<ServicioParticipante>();
+  final ServicioPresupuesto _servicioPresupuesto =
+      Get.find<ServicioPresupuesto>();
   final TextEditingController presupuesto = TextEditingController();
   final TextEditingController gastado = TextEditingController();
   final TextEditingController monto = TextEditingController();
@@ -21,6 +28,7 @@ class ControladorAsesor extends GetxController {
   final RxBool cargando = true.obs;
   final Rxn<ModeloResultadoAsesor> resultado = Rxn<ModeloResultadoAsesor>();
   final RxString gusto = ''.obs;
+  final RxList<ModeloParticipante> participantes = <ModeloParticipante>[].obs;
 
   @override
   void onInit() {
@@ -45,7 +53,10 @@ class ControladorAsesor extends GetxController {
     final DateTime hoy = DateTime.now();
     final Map<String, double> resumen = await _servicioEstadisticas
         .obtenerResumen(desde: DateTime(hoy.year, hoy.month));
-    presupuesto.text = resumen['ingresos']!.toStringAsFixed(0);
+    final double? vigente = await _servicioPresupuesto
+        .obtenerPresupuestoVigente(hoy);
+    presupuesto.text = (vigente ?? resumen['ingresos']!).toStringAsFixed(0);
+    participantes.assignAll(await _servicioParticipante.obtenerParticipantes());
     gastado.text = resumen['gastos']!.toStringAsFixed(0);
     cargando.value = false;
   }

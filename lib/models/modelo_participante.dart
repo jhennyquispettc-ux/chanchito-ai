@@ -3,12 +3,14 @@ class ModeloParticipante {
   final String nombre;
   final String color;
   final List<String> accesorios;
+  final String personaje;
 
   ModeloParticipante({
     this.idParticipante,
     required this.nombre,
     required this.color,
     this.accesorios = const [],
+    this.personaje = 'rosa',
   });
 
   Map<String, dynamic> toMap() {
@@ -17,6 +19,7 @@ class ModeloParticipante {
       'nombre': nombre,
       'color': color,
       'accesorios': accesorios.join(','),
+      'personaje': personaje,
     };
   }
 
@@ -27,6 +30,7 @@ class ModeloParticipante {
       nombre: map['nombre'],
       color: map['color'],
       accesorios: accesorios.isEmpty ? [] : accesorios.split(','),
+      personaje: map['personaje'] ?? 'rosa',
     );
   }
 }

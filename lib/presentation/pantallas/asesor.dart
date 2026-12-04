@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:chanchito_ai/application/controladores/controlador_asesor.dart';
 import 'package:chanchito_ai/models/modelo_resultado_asesor.dart';
+import 'package:chanchito_ai/presentation/widgets/chanchito_personaje.dart';
 import 'package:chanchito_ai/presentation/widgets/formato.dart';
 
 const Map<String, Color> coloresRecomendacion = {
@@ -165,16 +166,15 @@ class Asesor extends GetView<ControladorAsesor> {
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SvgPicture.asset(
-                  'assets/personajes/rosa_$animo.svg',
-                  height: 110,
-                ),
-                SvgPicture.asset(
-                  'assets/personajes/salmon_$animo.svg',
-                  height: 110,
-                ),
-              ],
+              children: controller.participantes
+                  .map(
+                    (p) => ChanchitoPersonaje(
+                      participante: p,
+                      cara: animo,
+                      alto: 110,
+                    ),
+                  )
+                  .toList(),
             ),
             const SizedBox(height: 8),
             Text(

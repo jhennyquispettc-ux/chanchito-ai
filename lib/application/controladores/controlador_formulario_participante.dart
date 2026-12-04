@@ -12,6 +12,8 @@ class ControladorFormularioParticipante extends GetxController {
 
   late final TextEditingController nombre;
   late final RxString color;
+  late final RxString personaje;
+  late final RxList<String> accesorios;
   final RxnString error = RxnString();
 
   ControladorFormularioParticipante({
@@ -24,6 +26,8 @@ class ControladorFormularioParticipante extends GetxController {
     super.onInit();
     nombre = TextEditingController(text: participante.nombre);
     color = participante.color.obs;
+    personaje = participante.personaje.obs;
+    accesorios = participante.accesorios.toList().obs;
   }
 
   @override
@@ -36,16 +40,23 @@ class ControladorFormularioParticipante extends GetxController {
     color.value = hex;
   }
 
+  void alternarAccesorio(String accesorio) {
+    if (!accesorios.remove(accesorio)) accesorios.add(accesorio);
+  }
+
+  ModeloParticipante crearParticipante() {
+    return ModeloParticipante(
+      idParticipante: participante.idParticipante,
+      nombre: nombre.text,
+      color: color.value,
+      accesorios: accesorios.toList(),
+      personaje: personaje.value,
+    );
+  }
+
   Future<void> guardar() async {
     try {
-      await _servicioParticipante.actualizarParticipante(
-        ModeloParticipante(
-          idParticipante: participante.idParticipante,
-          nombre: nombre.text,
-          color: color.value,
-          accesorios: participante.accesorios,
-        ),
-      );
+      await _servicioParticipante.actualizarParticipante(crearParticipante());
       Get.back(result: true);
     } catch (e) {
       error.value = obtenerMensajeError(e);

@@ -35,7 +35,7 @@ class ControladorChanchito extends GetxController {
   final RxList<ModeloCategoria> categorias = <ModeloCategoria>[].obs;
   final Rx<Paso> paso = Paso.cuanto.obs;
   final RxString pregunta = ''.obs;
-  late final ModeloParticipante yo;
+  final Rxn<ModeloParticipante> yo = Rxn<ModeloParticipante>();
   final RxnDouble monto = RxnDouble();
   final Rxn<ModeloCategoria> categoria = Rxn<ModeloCategoria>();
   final Rxn<ModeloInterpretacion> oido = Rxn<ModeloInterpretacion>();
@@ -64,7 +64,7 @@ class ControladorChanchito extends GetxController {
     final int? idYo = await _servicioSesion.leerYo();
     final List<ModeloParticipante> participantes = await _servicioParticipante
         .obtenerParticipantes();
-    yo = participantes.firstWhere((p) => p.idParticipante == idYo);
+    yo.value = participantes.firstWhere((p) => p.idParticipante == idYo);
     categorias.assignAll(
       await _servicioCategoria.obtenerCategoriasPorTipo(false),
     );
@@ -76,7 +76,7 @@ class ControladorChanchito extends GetxController {
   void avanzar() {
     if (monto.value == null) {
       paso.value = Paso.cuanto;
-      preguntar('${yo.nombre}, ¿cuánto gastaste?');
+      preguntar('${yo.value!.nombre}, ¿cuánto gastaste?');
     } else if (categoria.value == null) {
       paso.value = Paso.enQue;
       preguntar('¿En qué fue?');
@@ -203,7 +203,7 @@ class ControladorChanchito extends GetxController {
     try {
       await _servicioMovimiento.insertarMovimiento(
         ModeloMovimiento(
-          idParticipante: yo.idParticipante!,
+          idParticipante: yo.value!.idParticipante!,
           idCategoria: categoria.value!.idCategoria!,
           esIngreso: false,
           monto: monto.value!,
@@ -211,9 +211,9 @@ class ControladorChanchito extends GetxController {
           fecha: DateTime.now(),
         ),
       );
-      await _servicioVoz.hablar('¡Anotado, ${yo.nombre}!');
+      await _servicioVoz.hablar('¡Anotado, ${yo.value!.nombre}!');
       Get.back(result: true);
-      mostrarMensaje('¡Anotado, ${yo.nombre}!');
+      mostrarMensaje('¡Anotado, ${yo.value!.nombre}!');
     } catch (e) {
       mostrarError(e);
     }

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:chanchito_ai/application/controladores/controlador_menu.dart';
 import 'package:chanchito_ai/models/modelo_participante.dart';
 import 'package:chanchito_ai/presentation/rutas/rutas.dart';
+import 'package:chanchito_ai/presentation/widgets/chanchito_personaje.dart';
 import 'package:chanchito_ai/presentation/widgets/selector_color.dart';
 
 class MenuLateral extends GetView<ControladorMenu> {
@@ -96,15 +97,11 @@ class MenuLateral extends GetView<ControladorMenu> {
       padding: const EdgeInsets.only(right: 8),
       child: CircleAvatar(
         radius: 24,
-        backgroundColor: Colors.white,
+        backgroundColor: convertirColor(participante.color),
         child: CircleAvatar(
           radius: 21,
-          backgroundColor: convertirColor(participante.color),
-          foregroundColor: Colors.white,
-          child: Text(
-            participante.nombre[0].toUpperCase(),
-            style: const TextStyle(fontSize: 20),
-          ),
+          backgroundColor: Colors.white,
+          child: ChanchitoPersonaje(participante: participante, alto: 34),
         ),
       ),
     );

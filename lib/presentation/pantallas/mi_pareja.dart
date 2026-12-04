@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:chanchito_ai/application/controladores/controlador_mi_pareja.dart';
 import 'package:chanchito_ai/models/modelo_participante.dart';
+import 'package:chanchito_ai/presentation/widgets/chanchito_personaje.dart';
 import 'package:chanchito_ai/presentation/widgets/formato.dart';
 import 'package:chanchito_ai/presentation/widgets/selector_color.dart';
 
@@ -50,12 +51,14 @@ class MiPareja extends GetView<ControladorMiPareja> {
   ) {
     return Card(
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: convertirColor(participante.color),
-          foregroundColor: Colors.white,
-          child: Text(participante.nombre[0].toUpperCase()),
+        leading: ChanchitoPersonaje(participante: participante, alto: 56),
+        title: Text(
+          participante.nombre,
+          style: TextStyle(
+            color: convertirColor(participante.color),
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        title: Text(participante.nombre),
         subtitle: Text(detalle),
         onTap: tocar,
       ),
