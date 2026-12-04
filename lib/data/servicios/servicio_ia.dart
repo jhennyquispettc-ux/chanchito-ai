@@ -17,7 +17,15 @@ class ServicioIa {
     );
   }
 
-  Future<Map<String, dynamic>> interpretarFrase(String frase) async {
-    return await Api.enviar('/ia/interpretar', {'frase': frase});
+  Future<Map<String, dynamic>> interpretarFrase(
+    String frase, {
+    double? monto,
+    String? categoria,
+  }) async {
+    return await Api.enviar('/ia/interpretar', {
+      'frase': frase,
+      'monto': monto,
+      'categoria': categoria,
+    });
   }
 }

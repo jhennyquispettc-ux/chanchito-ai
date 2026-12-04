@@ -31,6 +31,7 @@ class ControladorChanchito extends GetxController {
   final ServicioMovimiento _servicioMovimiento = Get.find<ServicioMovimiento>();
   bool _hayVoz = false;
   Future<void> _habla = Future.value();
+  int intentos = 0;
 
   final RxList<ModeloCategoria> categorias = <ModeloCategoria>[].obs;
   final Rx<Paso> paso = Paso.cuanto.obs;
@@ -76,13 +77,32 @@ class ControladorChanchito extends GetxController {
   void avanzar() {
     if (monto.value == null) {
       paso.value = Paso.cuanto;
-      preguntar('${yo.value!.nombre}, ¿cuánto gastaste?');
+      preguntar(
+        intentos == 0
+            ? '${yo.value!.nombre}, ¿cuánto gastaste?'
+            : 'No te entendí el monto. Dime solo el número, '
+                  'por ejemplo: veinticinco.',
+      );
     } else if (categoria.value == null) {
       paso.value = Paso.enQue;
-      preguntar('¿En qué fue?');
+      preguntar(
+        intentos == 0
+            ? 'Anoto ${monto.value!.toStringAsFixed(0)} bolivianos. ¿En qué fue?'
+            : '¿En qué fue? Puede ser ${nombrarCategorias()}, o dime otra.',
+      );
     } else {
       confirmar();
     }
+  }
+
+  String nombrarCategorias() {
+    final List<String> nombres = categorias
+        .take(3)
+        .map((c) => c.nombreCategoria)
+        .toList();
+    if (nombres.length < 2) return nombres.join();
+    return '${nombres.sublist(0, nombres.length - 1).join(', ')} '
+        'o ${nombres.last}';
   }
 
   void preguntar(String texto) {
@@ -113,6 +133,8 @@ class ControladorChanchito extends GetxController {
   ) async {
     final Map<String, dynamic> datos = await _servicioIa.interpretarFrase(
       frase,
+      monto: monto.value,
+      categoria: categoria.value?.nombreCategoria,
     );
     return ModeloInterpretacion(
       frase: frase,
@@ -128,23 +150,33 @@ class ControladorChanchito extends GetxController {
 
   Future<void> procesarFrase(String frase, double? confianza) async {
     try {
+      final bool faltabaMonto = monto.value == null;
       final ModeloInterpretacion resultado = await interpretarFrase(
         frase,
         confianza,
       );
       oido.value = resultado;
-      monto.value = resultado.monto ?? monto.value;
+      if (resultado.monto != null) monto.value = resultado.monto;
       if (resultado.categoria != null) {
         categoria.value = resultado.categoria;
-        descripcion.text = resultado.resaltados.entries
-            .firstWhere((e) => e.value == 'categoria')
-            .key
-            .capitalizeFirst!;
+        descripcion.text = describirGasto(resultado);
       }
+      final bool completado = faltabaMonto
+          ? resultado.monto != null
+          : resultado.categoria != null;
+      intentos = completado ? 0 : intentos + 1;
       avanzar();
     } catch (e) {
       mostrarError(e);
     }
+  }
+
+  String describirGasto(ModeloInterpretacion resultado) {
+    final String? palabra = resultado.resaltados.entries
+        .toList()
+        .firstWhereOrNull((entrada) => entrada.value == 'categoria')
+        ?.key;
+    return palabra?.capitalizeFirst ?? resultado.categoria!.nombreCategoria;
   }
 
   Future<void> confirmar() async {
@@ -192,6 +224,7 @@ class ControladorChanchito extends GetxController {
   }
 
   void corregir() {
+    intentos = 0;
     monto.value = null;
     categoria.value = null;
     oido.value = null;
